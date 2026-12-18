@@ -1,90 +1,37 @@
 name: Generate Index
-
-on:
-  push:
-    branches:
-      - main
-  schedule:
-    - cron: '0 * * * *'  # Run every hour
-  workflow_dispatch:
-
 permissions:
   contents: write
-
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-      
-      - name: Set up Python
-        uses: actions/setup-python@v4
-        with:
-          python-version: '3.x'
-          
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install pyyaml requests
-          
-      - name: Generate index.json
-        run: |
-          python -c '
-          import os
-          import json
-          import yaml
-          import requests
-          from urllib.parse import urljoin
-          
-          def get_site_info(url):
-              try:
-                  response = requests.get(urljoin(url, "/api/v1/public/site-info"), timeout=5)
-                  if response.ok:
-                      data = response.json()
-                      result = {"image": None, "site_description": None}
-                      if "image" in data:
-                          if data["image"] and data["image"].startswith("/"):
-                              result["image"] = urljoin(url, data["image"])
-                          else:
-                              result["image"] = data["image"]
-                      if "description" in data:
-                          result["site_description"] = data["description"]
-                      return result
-              except:
-                  pass
-              return {"image": None, "site_description": None}
+    - uses: actions/checkout@v3
+      with:
+        token: ${{ secrets.GITHUB_TOKEN }}
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: 3.x
+    - name: Install dependencies
+      run: 'python -m pip install --upgrade pip
 
-          def check_version(url):
-              try:
-                  response = requests.get(urljoin(url, "/api/v1/public/version"), timeout=5)
-                  if response.ok:
-                      return response.json()
-                  return None
-              except:
-                  return None
-          
-          sites = []
-          for filename in os.listdir("sites"):
-              if filename.endswith(".yml"):
-                  with open(os.path.join("sites", filename), "r", encoding="utf-8") as f:
-                      site = yaml.safe_load(f)
-                      version = check_version(site["url"])
-                      if version:
-                          info = get_site_info(site["url"])
-                          site["image"] = info["image"]
-                          site["site_description"] = info["site_description"]
-                          site["version"] = version
-                          sites.append(site)
-          
-          with open("index.json", "w", encoding="utf-8") as f:
-              json.dump({"sites": sites}, f, ensure_ascii=False, indent=2)
-          '
-          
-      - name: Commit and push if changed
-        run: |
-          git config --global user.name 'github-actions[bot]'
-          git config --global user.email 'github-actions[bot]@users.noreply.github.com'
-          git add index.json
-          git diff --quiet && git diff --staged --quiet || (git commit -m "chore: update index.json [skip ci]" && git push)
+        pip install pyyaml requests
+
+        '
+    - name: Generate index.json
+      run: "python -c '\nimport os\nimport json\nimport yaml\nimport requests\nfrom urllib.parse import urljoin\n\ndef get_site_info(url):\n    try:\n        response = requests.get(urljoin(url, \"/api/v1/public/site-info\"), timeout=5)\n        if response.ok:\n            data = response.json()\n            result = {\"image\": None, \"site_description\": None}\n            if \"image\" in data:\n                if data[\"image\"] and data[\"image\"].startswith(\"/\"):\n                    result[\"image\"] = urljoin(url, data[\"image\"])\n                else:\n                    result[\"image\"] = data[\"image\"]\n            if \"description\" in data:\n                result[\"site_description\"] = data[\"description\"]\n            return result\n    except:\n        pass\n    return {\"image\": None, \"site_description\": None}\n\ndef check_version(url):\n    try:\n        response = requests.get(urljoin(url, \"/api/v1/public/version\"), timeout=5)\n        if response.ok:\n            return response.json()\n        return None\n    except:\n        return None\n\nsites = []\nfor filename in os.listdir(\"sites\"):\n    if filename.endswith(\".yml\"):\n        with open(os.path.join(\"sites\", filename), \"r\", encoding=\"utf-8\") as f:\n            site = yaml.safe_load(f)\n            version = check_version(site[\"url\"])\n            if version:\n                info = get_site_info(site[\"url\"])\n                site[\"image\"] = info[\"image\"]\n                site[\"site_description\"] = info[\"site_description\"]\n                site[\"version\"] = version\n                sites.append(site)\n\nwith open(\"index.json\", \"w\", encoding=\"utf-8\") as f:\n    json.dump({\"sites\": sites}, f, ensure_ascii=False, indent=2)\n'\n"
+    - name: Commit and push if changed
+      run: 'git config --global user.name ''github-actions[bot]''
+
+        git config --global user.email ''github-actions[bot]@users.noreply.github.com''
+
+        git add index.json
+
+        git diff --quiet && git diff --staged --quiet || (git commit -m "chore: update index.json [skip ci]" && git push)'
+'on':
+  push:
+    branches:
+    - main
+  schedule:
+  - cron: 0 * * * *
+  workflow_dispatch: null
